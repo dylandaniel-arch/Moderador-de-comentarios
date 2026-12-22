@@ -238,6 +238,43 @@ def test_gemini_modelo_sin_cuota_se_salta_un_rato(gemini, monkeypatch):
     assert [c["model"] for c in fake.calls] == ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
 
 
+class GeminiLento(FakeGemini):
+    """El modelo principal tarda `demora` segundos en contestar."""
+
+    demora = 0.0
+
+    async def _generate(self, *, model, contents, config):
+        if model == "gemini-3.5-flash":
+            self.calls.append({"model": model, "contents": contents, "config": config})
+            await asyncio.sleep(self.demora)
+            return SimpleNamespace(text=self.por_modelo[model])
+        return await super()._generate(model=model, contents=contents, config=config)
+
+
+def test_gemini_colgado_pasa_al_respaldo(gemini, monkeypatch):
+    """Si el principal no contesta, se usa el respaldo antes del límite del foro y se salta un rato."""
+    from app.services.foro import LIMITE_MODERACION_SEGUNDOS
+
+    assert ai_service.ESPERA_ANTES_DEL_RESPALDO_SEGUNDOS < LIMITE_MODERACION_SEGUNDOS / 2
+    monkeypatch.setattr(ai_service, "ESPERA_ANTES_DEL_RESPALDO_SEGUNDOS", 0.05)
+    fake = gemini(GeminiLento({"gemini-3.5-flash": RESPUESTA_OK, "gemini-3.5-flash-lite": RESPUESTA_OK}))
+    fake.demora = 30
+
+    assert procesar("x").model == "gemini-3.5-flash-lite"
+    assert procesar("y").model == "gemini-3.5-flash-lite"
+    assert [c["model"] for c in fake.calls] == ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
+
+
+def test_gemini_lento_sin_respaldo_se_espera(gemini, monkeypatch):
+    """Sin modelo de respaldo no se corta antes: solo se aplica el límite del foro."""
+    monkeypatch.delenv("GEMINI_FALLBACK_MODEL")
+    monkeypatch.setattr(ai_service, "ESPERA_ANTES_DEL_RESPALDO_SEGUNDOS", 0.05)
+    fake = gemini(GeminiLento({"gemini-3.5-flash": RESPUESTA_OK}))
+    fake.demora = 0.3
+    out = procesar("x")
+    assert out.ok and out.model == "gemini-3.5-flash"
+
+
 def test_gemini_ambos_sin_cuota(gemini):
     gemini(FakeGemini({"gemini-3.5-flash": gemini_error(429), "gemini-3.5-flash-lite": gemini_error(429)}))
     out = procesar("x")

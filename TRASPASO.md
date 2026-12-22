@@ -80,7 +80,7 @@ En local la base de datos está en `data/foro.db` (crear la carpeta `data` y cop
 
 ```bash
 pip install -r requirements-dev.txt
-pytest          # 75 pruebas; no llaman a la IA real
+pytest          # 77 pruebas; no llaman a la IA real
 ```
 
 ---
@@ -91,7 +91,7 @@ pytest          # 75 pruebas; no llaman a la IA real
 |----------|---------|
 | **Cambio de tema el 5 de diciembre:** de tienda con análisis de reseñas a moderador de foros | Es el tema actual del proyecto. Si una computadora tiene la versión vieja (carpeta de la tienda o contenedor `ecommerce-ia`), borrarla y clonar de nuevo. |
 | **Gemini** (`gemini-3.5-flash`) en vez de Groq | Desde nuestra red Groq respondía `403 Access denied`. El código admite los dos con `AI_PROVIDER`. |
-| Modelo de respaldo `gemini-3.5-flash-lite` | El plan gratuito de `gemini-3.5-flash` permite unas 20 peticiones al día. Si el principal está saturado o sin cuota, se usa el respaldo durante 60 s. |
+| Modelo de respaldo `gemini-3.5-flash-lite` | El plan gratuito de `gemini-3.5-flash` permite unas 20 peticiones al día. Si el principal está saturado, sin cuota o no contesta en 8 s, se usa el respaldo durante 60 s. |
 | Razonamiento mínimo de Gemini (`thinking_level="MINIMAL"`) | La respuesta baja de ~5 s a ~1 s; clasificar un mensaje no necesita más. |
 | Filtros de seguridad de Gemini desactivados (`BLOCK_NONE`) | Con ellos Gemini se niega a leer los mensajes ofensivos, que son los que tiene que clasificar. |
 | SDK oficiales en vez de `httpx` directo | Traen async, reintentos, timeouts y modo JSON. Se cumplen igual las tres reglas de la guía: async/await, salida JSON validada con Pydantic y tolerancia a fallos. |
